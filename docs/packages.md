@@ -562,6 +562,80 @@ démarrer donnerait un GPU inopérant (`Failed to initialize NVML: Driver/
 library version mismatch`) jusqu'à ce qu'`installonly_limit` le retire :
 le repli par noyau antérieur ne vaut que pour **7.1.8**.
 
+## 6. Outils de virtualisation, installation manuelle du 2026-11-25 — transaction 65
+
+**[AJOUTÉ le 2026-11-25]** Installation à la main, hors de tout rôle,
+consignée parce que ce document le demande (§ 2.4 : « légitime, à
+condition d'être **dit** »). Comme le § 5, cette section est postérieure
+au relevé PKG-2 : les compteurs des § 1 à § 3 (arrêtés à la
+transaction 41) ne sont **pas** révisés ; la transaction 65 n'entre ni
+dans les 29 décisions, ni dans les 33 paquets.
+
+| Transaction | Heure (`dnf history`, UTC, relevé brut) | Heure locale, début → fin | Ligne de commande | Altérations |
+|---|---|---|---|---|
+| 65 | 2026-11-25 13:53:54 → 13:54:13 UTC | 2026-11-25 14:53:54 → 14:54:13 +01:00 | `dnf install -y libvirt-daemon-driver-qemu libvirt-client qemu-kvm-core virt-install qemu-img` | **55** |
+
+Mêmes deux colonnes qu'aux § 1 et § 5 : relevé brut de `dnf history`
+en UTC ; début → fin de `dnf history info 65` converti par
+`date -d '<heure> UTC' --iso-8601=seconds` dans le fuseau du système
+(relu le 2026-11-25). Le décalage vaut `+01:00` à cette date, contre
+`+02:00` sur les dates d'août et de septembre des § 1 et § 5.
+
+**Décompte** (`dnf history info 65`, relu le 2026-11-25) : `Status : Ok` ;
+55 lignes `Install`, aucune autre action — **5** `User` (les cinq
+paquets de la ligne de commande), **43** `Dependency`, **7** `Weak
+Dependency` (`nbdkit`, `nbdkit-curl-plugin`, `nbdkit-ssh-plugin`,
+`qemu-device-display-virtio-gpu`, `qemu-device-display-virtio-vga`,
+`edk2-shell-x64`, `qatlib-service`). Aucun paquet `kernel*`, `akmod*`
+ni `nvidia*` dans la liste. Les cinq paquets demandés sont installés
+(`rpm -q`, même date) : `libvirt-daemon-driver-qemu-12.0.0-6.fc44`,
+`libvirt-client-12.0.0-6.fc44`, `qemu-kvm-core-10.2.2-1.fc44`,
+`virt-install-5.1.0-4.fc44`, `qemu-img-10.2.2-1.fc44`.
+
+**Nature — catégorie du § 2.4 (hors périmètre, délibéré).** Outillage
+d'essai — une VM jetable pilotée sans privilège en session utilisateur
+(`qemu:///session`) — pour un projet distinct de ce dépôt. Rien que
+`site.yml` doive déployer ; pas de rôle, par décision du propriétaire
+(2026-11-25).
+
+**Unités système activées, conservées sciemment.** État relu après la
+transaction 65 ; que ses scriptlets les aient activées n'est pas établi
+ici (@VERIF : `journalctl` du 2026-11-25 entre 14:53:54 et
+14:54:13 +01:00, lignes « Created symlink »). `systemctl is-enabled`,
+relu le 2026-11-25 :
+`virtqemud.service`,
+`virtqemud.socket`, `virtqemud-ro.socket`, `virtqemud-admin.socket`,
+`virtlogd.socket`, `virtlogd-admin.socket` → `enabled` (six) ;
+`virtlockd.socket` → `not-found`. `systemctl is-active` sur
+`virtqemud.service`, `virtqemud.socket`, `virtlogd.socket` → `inactive`
+(rc=3), même date. **Décision du propriétaire (2026-11-25) : laisser
+`virtqemud` tel quel** — activation conservée en connaissance de cause,
+pas un point ouvert.
+
+**Groupes et compte système présents après la transaction**
+(`getent group qat libvirt qemu`, `getent passwd qemu`, relus le
+2026-11-25) : groupes `qat` (GID 969), `libvirt` (GID 968), `qemu`
+(GID 107), aucun membre déclaré ; compte `qemu` (UID 107, GID 107,
+shell `/usr/sbin/nologin`). Ces lectures établissent qu'ils **existent**
+aujourd'hui, pas que la transaction 65 les a créés (@VERIF :
+`journalctl` du 2026-11-25 entre 14:53:54 et 14:54:13 +01:00, sortie
+des scriptlets `sysusers`).
+
+**Action privilégiée** : la transaction 65 — transaction `dnf`,
+privilégiée par nature. `dnf history` enregistre la ligne de commande
+sans le préfixe d'élévation : l'élévation par `sudo`, et la simulation
+sans privilège qui l'a précédée, ne s'y lisent pas (@VERIF : journal
+`sudo` du 2026-11-25 autour de 14:53 +01:00).
+
+**Retour arrière — jamais essayé.** Retrait des 55 paquets listés par
+`dnf history info 65` :
+
+    sudo dnf remove -y capstone edk2-ovmf edk2-shell-x64 gnutls-utils igvm-libs iproute-tc ipxe-roms-qemu libburn libfdt libisoburn libisofs libnbd libpmem librdmacm libslirp libtpms libvirt-client libvirt-daemon-common libvirt-daemon-driver-qemu libvirt-daemon-log libvirt-libs libwsman1 libxdp lzop nbdkit nbdkit-basic-filters nbdkit-basic-plugins nbdkit-curl-plugin nbdkit-selinux nbdkit-server nbdkit-ssh-plugin numad python3-libvirt qatlib qatlib-service qatzip-libs qemu-common qemu-device-display-virtio-gpu qemu-device-display-virtio-vga qemu-img qemu-kvm-core qemu-system-x86-core seabios-bin seavgabios-bin swtpm swtpm-libs swtpm-selinux swtpm-tools systemd-container virt-install virt-manager-common xen-libs xen-licenses xorriso zlib-ng
+
+@VERIF : ce que ce retrait laisserait derrière lui (comptes ou groupes
+système éventuellement créés par les scriptlets, liens `.wants/`, état de session
+libvirt) — à relire après un retrait réel, pas supposé.
+
 ## Voir aussi
 
 - [`docs/repositories.md`](repositories.md) § 4, § 9 — PKG-1, catégorie
